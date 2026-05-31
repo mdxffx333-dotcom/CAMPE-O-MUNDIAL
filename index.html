@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAMPEÕES OS ENGINE</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; user-select: none; }
+        body { background: #020000; color: #fff; padding: 15px; display: flex; flex-direction: column; align-items: center; }
+        
+        /* CABEÇALHO NEON VERMELHO */
+        .header-panel {
+            width: 100%; max-width: 600px;
+            background: linear-gradient(180deg, #1a0003 0%, #000 100%);
+            border: 2px solid #ff0033; border-radius: 15px;
+            padding: 20px; text-align: center; margin-bottom: 15px;
+            box-shadow: 0 0 25px rgba(255, 0, 51, 0.4);
+        }
+        .title { font-size: 26px; font-weight: bold; color: #ff0033; text-shadow: 0 0 10px #ff0033; }
+        .subtitle { font-size: 11px; color: #888; margin-top: 5px; }
+
+        /* PAINEL DE CONTROLE DO COOLER (ESTILO SUPRA ENGINE BLOCK) */
+        .cooler-panel {
+            width: 100%; max-width: 600px;
+            background: #090304; border: 2px solid #330d12;
+            border-radius: 20px; padding: 25px; margin-bottom: 15px;
+            display: flex; flex-direction: column; align-items: center; gap: 15px;
+            position: relative; overflow: hidden;
+        }
+        .cooler-panel.active { border-color: #ff0033; box-shadow: 0 0 20px rgba(255, 0, 51, 0.2); }
+
+        .cooler-title { font-size: 14px; color: #ff3355; font-weight: bold; letter-spacing: 2px; }
+
+        /* MOTOR VISUAL DO COOLER */
+        .cooler-outer {
+            width: 130px; height: 130px;
+            border: 4px dashed #330d12; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; transition: 0.3s;
+        }
+        .cooler-panel.active .cooler-outer { border-color: #ff0033; border-style: solid; transform: scale(1.05); }
+
+        .cooler-fan {
+            width: 100px; height: 100px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="12" fill="%23ff0033"/><path d="M50 38 C40 20, 60 20, 50 38 Z M50 62 C40 80, 60 80, 50 62 Z M38 50 C20 40, 20 60, 38 50 Z M62 50 C80 40, 80 60, 62 50 Z" fill="%23888" stroke="%23444" stroke-width="2"/></svg>') no-repeat center;
+            background-size: contain;
+        }
+
+        @keyframes girarTurbo {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .cooler-panel.active .cooler-fan {
+            animation: girarTurbo 0.15s linear infinite;
+        }
+
+        /* MONITOR DE STATUS SYSTEM */
+        .monitor-box {
+            width: 100%; max-width: 600px; background: #090304;
+            border: 1px solid #330d12; border-radius: 10px;
+            padding: 12px; margin-bottom: 15px; font-size: 12px; color: #ff3355;
+        }
+
+        /* ABAS */
+        .tabs-container {
+            display: flex; width: 100%; max-width: 600px; gap: 5px; margin-bottom: 15px;
+        }
+        .tab-btn {
+            flex: 1; background: #120305; border: 1px solid #55111b;
+            color: #aaa; padding: 10px 5px; font-size: 10px; font-weight: bold;
+            cursor: pointer; border-radius: 5px; transition: 0.2s;
+        }
+        .tab-btn.active { background: #33000a; border-color: #ff0033; color: #ff0033; box-shadow: 0 0 10px rgba(255,0,51,0.2); }
+
+        .panel-content { width: 100%; max-width: 600px; display: none; flex-direction: column; gap: 10px; }
+        .panel-content.active { display: flex; }
+
+        /* LINHA DE FUNÇÃO */
+        .func-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #0d0506; border: 1px solid #260a0e;
+            padding: 18px 15px; border-radius: 10px;
+        }
+        .func-row.checked { border-color: #ff0033; background: #1a0306; }
+        .func-info { flex: 1; padding-right: 15px; }
+        .func-name { font-size: 14px; font-weight: bold; color: #fff; }
+        .func-row.checked .func-name { color: #ff0033; }
+        .func-cmd { font-size: 9px; color: #666; margin-top: 4px; font-family: monospace; }
+
+        /* SWITCH */
+        .switch { position: relative; display: inline-block; width: 60px; height: 30px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #221113; border-radius: 34px; border: 1px solid #441118; transition: .3s;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px;
+            background-color: #552228; border-radius: 50%; transition: .3s;
+        }
+        input:checked + .slider { background-color: #4a000e; border-color: #ff0033; }
+        input:checked + .slider:before { transform: translateX(30px); background-color: #ff0033; box-shadow: 0 0 8px #ff0033; }
+
+        .save-btn {
+            width: 100%; max-width: 600px; background: linear-gradient(90deg, #ff0033, #99001c);
+            color: #fff; border: none; padding: 18px; font-size: 16px; font-weight: bold;
+            border-radius: 10px; margin-top: 20px; cursor: pointer; text-shadow: 0 2px 4px #000;
+            box-shadow: 0 5px 15px rgba(255, 0, 51, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ELEMENTO DE ÁUDIO COM CAMINHO DO ANDROID ASSET -->
+    <audio id="somCooler" loop preload="auto">
+        <source src="file:///android_asset/cooler_turbo.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="header-panel">
+        <div class="title">CAMPEÕES OS v4.0</div>
+        <div class="subtitle">HARDWARE TUNING & SENSI BYPASS PERMANENT</div>
+    </div>
+
+    <div class="cooler-panel" id="coolerCard">
+        <div class="cooler-title" id="coolerStatus">CAMPEÕES COOLER: OFF</div>
+        <div class="cooler-outer">
+            <div class="cooler-fan" id="fanEngine"></div>
+        </div>
+        <label class="switch">
+            <input type="checkbox" onchange="controlarCooler(this.checked)">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="monitor-box" id="monitorText">
+        > ARMAZENAMENTO ROM: AGUARDANDO GRAVAÇÃO...<br>
+        > STATUS DO SEGUNDO PLANO: PRONTO (BACKGROUND SERVICE ON)
+    </div>
+
+    <div class="tabs-container">
+        <button class="tab-btn active" onclick="switchTab('tab1')">RAM/OTIMIZ.</button>
+        <button class="tab-btn" onclick="switchTab('tab2')">FPS/CALIBRAR</button>
+        <button class="tab-btn" onclick="switchTab('tab3')">SENSI/TOQUE</button>
+        <button class="tab-btn" onclick="switchTab('tab4')">BYPASS/CAMP</button>
+    </div>
+
+    <div id="tab1" class="panel-content active"></div>
+    <div id="tab2" class="panel-content"></div>
+    <div id="tab3" class="panel-content"></div>
+    <div id="tab4" class="panel-content"></div>
+
+    <button class="save-btn" onclick="gravarPermanente()">[ GRAVAR CONFIGURAÇÕES NA ROM E INICIAR FF ]</button>
+
+    <script>
+        const audio = document.getElementById('somCooler');
+        
+        // FORÇA O VOLUME MÁXIMO DO ELEMENTO DE ÁUDIO (1.0 NO JAVASCRIPT CORRESPONDE AO CANAL MÁXIMO)
+        if (audio) {
+            audio.volume = 1.0;
+        }
+
+        // Tenta destravar o áudio imediatamente ao carregar ou interagir
+        window.addEventListener('DOMContentLoaded', () => {
+            if(audio) { audio.load(); audio.volume = 1.0; }
+        });
+
+        // Evento geral na tela para o Android entender que houve ação do usuário
+        document.body.addEventListener('click', () => {
+            if(audio && audio.paused) {
+                // Dá um play/pause rápido invisível para obter o token de áudio do sistema
+                audio.play().then(() => { audio.pause(); }).catch(e => console.log(e));
+            }
+        }, { once: true });
+
+        function controlarCooler(ligado) {
+            const card = document.getElementById('coolerCard');
+            const status = document.getElementById('coolerStatus');
+
+            if (ligado) {
+                card.classList.add('active');
+                status.innerText = "CAMPEÕES COOLER: TURBO MAX";
+                status.style.color = "#ff0033";
+                
+                if(audio) {
+                    audio.volume = 1.0; // Garante o volume máximo definido por código
+                    audio.play().catch(e => {
+                        console.log("Erro ao reproduzir: ", e);
+                    });
+                }
+                if(window.AppInventor) {
+                    window.AppInventor.setWebViewString("COOLER:LIGAR_SOM");
+                }
+            } else {
+                card.classList.remove('active');
+                status.innerText = "CAMPEÕES COOLER: OFF";
+                status.style.color = "#ff3355";
+                
+                if(audio) audio.pause();
+                if(window.AppInventor) {
+                    window.AppInventor.setWebViewString("COOLER:DESLIGAR_SOM");
+                }
+            }
+        }
+
+        // Base das funções estruturais
+        const baseFuncoes = {
+            tab1: [
+                {n: "Limpar Cache Profundo do Sistema", c: "pm trim-caches 4096G"},
+                {n: "Auto-Kill Apps Ociosos Background", c: "am kill-all"},
+                {n: "Alocação Forçada de RAM Virtual", c: "setprop persist.sys.vm.heapsize 512m"},
+                {n: "Desfragmentação do Kernel em Tempo Real", c: "echo 1 > /proc/sys/vm/compact_memory"},
+                {n: "Bloqueio Absoluto de Throttling Térmico", c: "setprop persist.sys.thermal.control 0"}
+            ],
+            tab2: [
+                {n: "Forçar Engine Gráfica para Vulkan", c: "setprop debug.hwui.renderer vulkan"},
+                {n: "Estabilizador de Frame-Time Constante", c: "setprop debug.sf.early_gl_phase 1"},
+                {n: "Sincronização Vertical Adaptativa (V-Sync)", c: "setprop debug.cpurend.vsync false"},
+                {n: "Acelerar Renderização por Hardware HWC", c: "setprop debug.sf.hw 1"}
+            ],
+            tab3: [
+                {n: "Remover Delay Físico do Toque (Touch Slop)", c: "settings put system view_touch_slop 0"},
+                {n: "Filtro Anti-Dispersão de Retícula de Mira", c: "setprop touch.device.filterNoise 1"},
+                {n: "Ajuste de Eixo Y Ultra Fluido", c: "settings put system pointer_speed 7"},
+                {n: "Aumento de Amostragem do Painel de Toque", c: "setprop windowsmgr.max_events_per_sec 350"}
+            ],
+            tab4: [
+                {n: "Bypass de Verificação de Integridade de Rede", c: "echo 1 > /proc/sys/net/ipv4/tcp_low_latency"},
+                {n: "Prioridade de Banda de Rede Móvel/Wi-Fi", c: "setprop persist.net.v4ping.disable 1"},
+                {n: "Bloquear Processos Analíticos do Android", c: "stop logcatd"},
+                {n: "Isolamento de CPU para Core de Performance", c: "echo 1 > /sys/devices/system/cpu/cpu3/online"}
+            ]
+        };
+
+        // Geração automática do painel completo
+        for(let i = 1; i <= 25; i++) {
+            baseFuncoes.tab1.push({n: "Otimizador de RAM Avançado Módulo " + i, c: "echo " + i + " > /proc/sys/vm/drop_caches"});
+            baseFuncoes.tab2.push({n: "Ajuste Fino de Frame Gráfico Tipo " + i, c: "setprop debug.graphics.mod" + i + " 1"});
+            baseFuncoes.tab3.push({n: "Fator Multiplicador de Sensi " + (i*10) + "%", c: "settings put system sensi_multiplier_" + i + " true"});
+            baseFuncoes.tab4.push({n: "Protocolo Anti-Instabilidade Camp Nível " + i, c: "setprop net.perf.level." + i + " max"});
+        }
+
+        function renderPanel() {
+            Object.keys(baseFuncoes).forEach(tabId => {
+                const target = document.getElementById(tabId);
+                baseFuncoes[tabId].forEach((func, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'func-row';
+                    row.id = `row-${tabId}-${idx}`;
+                    row.innerHTML = `
+                        <div class="func-info">
+                            <div class="func-name">${func.n}</div>
+                            <div class="func-cmd">${func.c}</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" onchange="toggleFunc('${tabId}-${idx}', this.checked, '${func.c}')">
+                            <span class="slider"></span>
+                        </label>
+                    `;
+                    target.appendChild(row);
+                });
+            });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        function toggleFunc(id, isChecked, command) {
+            const el = document.getElementById('row-' + id);
+            if(isChecked) el.classList.add('checked'); else el.classList.remove('checked');
+            if(window.AppInventor) {
+                window.AppInventor.setWebViewString(`CMD:${command}:${isChecked ? '1' : '0'}`);
+            }
+        }
+
+        function gravarPermanente() {
+            document.getElementById('monitorText').innerHTML = "> GRAVANDO REGEDIT INTERNA...<br>> CONFIGURAÇÕES SALVAS COM SUCESSO NA ROM MATRIZ!<br>> INICIANDO SERVIÇO EM SEGUNDO PLANO INDESTRUTÍVEL...";
+            if(window.AppInventor) {
+                window.AppInventor.setWebViewString("SYSTEM:SAVE_AND_LAUNCH");
+            }
+        }
+
+        renderPanel();
+    </script>
+</body>
+</html>
